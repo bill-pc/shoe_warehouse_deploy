@@ -3,7 +3,14 @@ chdir(__DIR__);
 require_once __DIR__ . '/../config/session.php';
 require_once __DIR__ . '/../config/uploads.php';
 ob_start(); // BỔ SUNG QUAN TRỌNG: Ngăn chặn lỗi header
-session_start();
+$sessionStarted = session_start();
+error_log('session_check=public_index_start method=' . ($_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN')
+    . ' status=' . session_status()
+    . ' module=' . session_module_name()
+    . ' redis_url=' . (appEnv('SESSION_REDIS_URL', '') !== '' ? 'present' : 'absent')
+    . ' user_key=' . (isset($_SESSION['user_id']) ? 'present' : 'absent')
+    . ' role_key=' . (isset($_SESSION['role']) ? 'present' : 'absent')
+    . ' started=' . ($sessionStarted ? 'yes' : 'no'));
 
 // 1. XỬ LÝ AJAX TẠI ĐÂY (TRƯỚC KHI HIỆN GIAO DIỆN)
 
@@ -248,6 +255,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_SESSION['user_id'])) {
 }
 
 // ===== KIỂM TRA ĐĂNG NHẬP =====
+error_log('session_check=dashboard_auth_gate method=' . ($_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN')
+    . ' status=' . session_status()
+    . ' module=' . session_module_name()
+    . ' redis_url=' . (appEnv('SESSION_REDIS_URL', '') !== '' ? 'present' : 'absent')
+    . ' user_key=' . (isset($_SESSION['user_id']) ? 'present' : 'absent')
+    . ' role_key=' . (isset($_SESSION['role']) ? 'present' : 'absent'));
 if (!isset($_SESSION['user_id'])) {
     require_once __DIR__ . '/../app/views/pages/login.php';
     exit;
