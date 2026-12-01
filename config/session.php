@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/env.php';
 if (appEnv('SESSION_REDIS_URL', '') !== '') {
-    $redisUrl = appEnv('SESSION_REDIS_URL', '');
+    $redisUrl = trim(appEnv('SESSION_REDIS_URL', ''), " \t\n\r\0\x0B\"'");
     $redisParts = parse_url($redisUrl);
     if (!$redisParts || empty($redisParts['host'])) {
         error_log('Session Redis configuration invalid');
