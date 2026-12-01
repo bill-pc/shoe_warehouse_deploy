@@ -9,5 +9,11 @@ public/assets/img_temp
 /vendor/
 
 # Chặn các file cấu hình nhạy cảm chứa API Key/Credentials
-config/QRconfig.php
 /csdl/backup.sql
+
+/.env.local
+/vendor/
+/csdl/backup.sql
+
+__pycache__/
+*.py[cod]

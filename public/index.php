@@ -1,4 +1,7 @@
 <?php
+chdir(__DIR__);
+require_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/../config/uploads.php';
 ob_start(); // BỔ SUNG QUAN TRỌNG: Ngăn chặn lỗi header
 session_start();
 
@@ -16,8 +19,6 @@ if (isset($_GET['page'])) {
         require_once '../app/controllers/ImportController.php';
 
         $ticketAjax = new TicketController();
-        $exportAjax = new ExportController();
-        $importAjax = new ImportController();
 
         // 1. ROUTE PHIẾU CHUNG
         if ($_GET['action'] === 'get_products') {
@@ -36,6 +37,13 @@ if (isset($_GET['page'])) {
             $ticketAjax->getPendingCountsAjax();
             exit;
         }
+        if ($_GET['action'] === 'get_ticket_status') {
+            $ticketAjax->getTicketStatusAjax();
+            exit;
+        }
+
+        $exportAjax = new ExportController();
+        $importAjax = new ImportController();
         if ($_GET['action'] === 'update_status') {
             $ticketAjax->updateStatusAjax();
             exit;

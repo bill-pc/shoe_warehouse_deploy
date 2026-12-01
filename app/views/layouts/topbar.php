@@ -11,7 +11,7 @@ $allCategories = $cModel->getAll();
 <script>
     // Chuyển mảng PHP sang JSON để JavaScript sử dụng
     const categoriesList = <?= json_encode($allCategories) ?>;
-    const QR_BASE_URL = "<?= (require __DIR__ . '/../../../config/QRconfig.php')['BASE_URL'] ?>";
+    window.QR_BASE_URL = new URL('./', window.location.href).href;
     <?php $pusherConfig = require __DIR__ . '/../../../config/pusherconfig.php'; ?>
     const PUSHER_CONFIG = <?= json_encode([
         'key' => $pusherConfig['key'],

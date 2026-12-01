@@ -1,0 +1,16 @@
+FROM dunglas/frankenphp:1-php8.3-bookworm AS base
+RUN install-php-extensions pgsql pdo_pgsql gd zip intl mbstring bcmath opcache redis
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+WORKDIR /app
+FROM base AS dependencies
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+FROM base
+COPY . /app
+COPY --from=dependencies /app/vendor /app/vendor
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY config/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+ENV PORT=80
+EXPOSE 80
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

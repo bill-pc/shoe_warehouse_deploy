@@ -13,8 +13,8 @@ logging.getLogger("transformers").setLevel(logging.ERROR)
 logging.getLogger("sentence_transformers").setLevel(logging.ERROR)
 
 # Cấu hình đường dẫn 
-os.environ['SENTENCE_TRANSFORMERS_HOME'] = 'D:/Application/xampp/htdocs/Shoe_Warehouse/ai_services/models'
-os.environ['HUGGINGFACE_HUB_CACHE'] = 'D:/Application/xampp/htdocs/Shoe_Warehouse/ai_services/models'
+os.environ.setdefault('SENTENCE_TRANSFORMERS_HOME', os.path.join(os.path.dirname(__file__), 'models'))
+os.environ.setdefault('HUGGINGFACE_HUB_CACHE', os.environ['SENTENCE_TRANSFORMERS_HOME'])
 
 app = Flask(__name__)
 

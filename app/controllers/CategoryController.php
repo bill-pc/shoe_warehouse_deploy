@@ -45,6 +45,11 @@ class CategoryController
             }
 
             $logo_name = 'default_brand.jpg';
+            if (isset($_FILES['logo']) && !in_array($_FILES['logo']['error'], [UPLOAD_ERR_OK, UPLOAD_ERR_NO_FILE], true)) {
+                $_SESSION['error'] = 'Upload logo bị PHP từ chối, mã lỗi: ' . (int) $_FILES['logo']['error'] . '. Kiểm tra giới hạn dung lượng upload.';
+                header('Location: index.php?page=categories');
+                return;
+            }
 
             if (isset($_FILES['logo']) && $_FILES['logo']['error'] === 0) {
                 $file_tmp = $_FILES['logo']['tmp_name'];
@@ -58,11 +63,11 @@ class CategoryController
                     $new_logo_name = strtolower(str_replace(' ', '_', $name)) . '_' . time() . '.' . $extension;
                     $target_path = "assets/img_logo/" . $new_logo_name;
 
-                    if (move_uploaded_file($file_tmp, $target_path)) {
+                    if (moveDemoUpload($file_tmp, $target_path)) {
                         // Nếu upload thành công, cập nhật lại biến $logo_name để lưu vào DB
                         $logo_name = $new_logo_name;
                     } else {
-                        $_SESSION['error'] = "Không thể lưu file ảnh vào thư mục!";
+                        $_SESSION['error'] = demoUploadError();
                         header("Location: index.php?page=categories");
                         exit;
                     }
@@ -175,8 +180,8 @@ class CategoryController
                 $new_logo_name = strtolower(str_replace(' ', '_', $name)) . '_' . time() . '.' . $extension;
                 $target_path = "assets/img_logo/" . $new_logo_name;
 
-                if (!move_uploaded_file($imageFile['tmp_name'], $target_path)) {
-                    throw new Exception("Lỗi lưu file logo mới trên máy chủ.");
+                if (!moveDemoUpload($imageFile['tmp_name'], $target_path)) {
+                    throw new Exception(demoUploadError());
                 }
 
                 // 2. Cập nhật vào CSDL

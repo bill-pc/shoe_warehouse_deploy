@@ -39,7 +39,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 3. Cấu hình Pusher
     // Bật log để soi lỗi ngay trên Console trình duyệt
-    Pusher.logToConsole = true;
+    if (!PUSHER_CONFIG.key || typeof Pusher === 'undefined') return;
+    Pusher.logToConsole = false;
 
     const pusher = new Pusher(PUSHER_CONFIG.key, {
         cluster: PUSHER_CONFIG.cluster,
@@ -77,4 +78,5 @@ document.addEventListener('DOMContentLoaded', function () {
         // Chỉ cập nhật con số, không hiện thông báo Alert/Notification
         updateBadges();
     });
+    channel.bind('ticket-status-changed', updateBadges);
 });

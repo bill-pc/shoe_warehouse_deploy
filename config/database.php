@@ -3,13 +3,14 @@
 
 require_once __DIR__ . '/env.php';
 
-function getConnection() {
+function getConnection(bool $forceNew = false) {
     $connectionConfig = [
         'host' => appEnv('DB_HOST', 'localhost'),
         'port' => appEnv('DB_PORT', '5432'),
         'dbname' => appEnv('DB_NAME', 'shoe_warehouse_ai'),
         'user' => appEnv('DB_USER', ''),
         'password' => appEnv('DB_PASSWORD', ''),
+        'sslmode' => appEnv('DB_SSLMODE', 'prefer'),
     ];
     $conn_string = implode(' ', array_map(
         static function (string $key, ?string $value): string {
@@ -20,7 +21,7 @@ function getConnection() {
         $connectionConfig
     ));
 
-    $connection = pg_connect($conn_string);
+    $connection = pg_connect($conn_string, $forceNew ? PGSQL_CONNECT_FORCE_NEW : 0);
 
     if (!$connection) {
         die("❌ Kết nối PostgreSQL thất bại!");

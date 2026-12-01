@@ -1,4 +1,30 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const defaultTicketImage = 'assets/img_logo/default_brand.jpg';
+    function setRowImage(img, url) {
+        if (!img) return;
+        img.onerror = () => { img.onerror = null; img.src = defaultTicketImage; };
+        img.src = url || defaultTicketImage;
+    }
+    const productRequests = new Map();
+    const productCache = new Map();
+    function productsForBrand(brandId) {
+        if (productCache.has(brandId)) return Promise.resolve(productCache.get(brandId));
+        if (!productRequests.has(brandId)) {
+            const request = fetch(`index.php?page=tickets&action=get_products&brand_id=${encodeURIComponent(brandId)}`)
+                .then(async response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    if (!Array.isArray(data)) throw new Error('Invalid products response');
+                    productCache.set(brandId, data);
+                    return data;
+                }).finally(() => productRequests.delete(brandId));
+            productRequests.set(brandId, request);
+        }
+        return productRequests.get(brandId);
+    }
+    function productImage(name) {
+        return name ? `assets/img_product/${encodeURIComponent(name)}` : defaultTicketImage;
+    }
     // 1. Thêm dòng động
     const btnAddRow = document.getElementById('addRow');
     if (btnAddRow) {
@@ -11,7 +37,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Đặt lại ảnh về mặc định
             let imgPreview = newRow.querySelector('.img-preview');
-            if (imgPreview) imgPreview.src = 'assets/images/placeholder.png';
+            setRowImage(imgPreview, defaultTicketImage);
 
             let prodSelect = newRow.querySelector('.product-select');
             prodSelect.innerHTML = '<option value="">Chọn Hãng trước</option>';
@@ -184,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Khi chọn Biến thể hoặc thay đổi số lượng -> cập nhật thông tin cảnh báo/đề xuất
         varSelect.addEventListener('change', function () {
+            setRowImage(imgPreview, varSelect.selectedOptions[0]?.dataset.variantImage || row.productImage || row.brandImage);
             updateRowSmartStockInfo(row);
         });
         if (qtyInput) {
@@ -195,23 +222,38 @@ document.addEventListener('DOMContentLoaded', function () {
         // Khi chọn Hãng (Brand) -> Load danh sách Mẫu giày
         brandSelect.addEventListener('change', function () {
             let brandId = this.value;
-            prodSelect.innerHTML = '<option value="">Đang tải...</option>';
+            const requestId = (row.productRequestId || 0) + 1;
+            row.productRequestId = requestId;
+            prodSelect.innerHTML = brandId ? '<option value="">Đang tải...</option>' : '<option value="">Chọn Hãng trước</option>';
+            prodSelect.disabled = true;
             varSelect.innerHTML = '<option value="">Chọn Mẫu trước</option>';
             varSelect.disabled = true;
             if (infoBox) infoBox.innerHTML = '';
 
             // Nếu đổi hãng thì reset ảnh
-            if (imgPreview) imgPreview.src = 'assets/images/placeholder.png';
+            row.brandImage = brandId && brandSelect.selectedOptions[0]?.dataset.logo
+                ? `assets/img_logo/${encodeURIComponent(brandSelect.selectedOptions[0].dataset.logo)}` : defaultTicketImage;
+            row.productImage = '';
+            setRowImage(imgPreview, row.brandImage);
 
             if (brandId) {
-                fetch(`index.php?page=tickets&action=get_products&brand_id=${brandId}`)
-                    .then(res => res.json())
+                productsForBrand(brandId)
                     .then(data => {
+                        if (row.productRequestId !== requestId || brandSelect.value !== brandId) return;
                         prodSelect.disabled = false;
                         prodSelect.innerHTML = '<option value="">Chọn Mẫu Giày</option>';
                         data.forEach(p => {
-                            prodSelect.innerHTML += `<option value="${p.product_id}">${p.product_name}</option>`;
+                            const option = document.createElement('option');
+                            option.value = p.product_id;
+                            option.textContent = p.product_name;
+                            option.dataset.image = p.product_image || '';
+                            prodSelect.appendChild(option);
                         });
+                    }).catch(error => {
+                        if (row.productRequestId !== requestId) return;
+                        console.error('Cannot load products:', error);
+                        prodSelect.innerHTML = '<option value="">Lỗi tải mẫu — chọn lại hãng</option>';
+                        prodSelect.disabled = true;
                     });
             } else {
                 prodSelect.disabled = true;
@@ -221,6 +263,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // Khi chọn Mẫu giày -> Load danh sách Biến thể VÀ LẤY ẢNH
         prodSelect.addEventListener('change', function () {
             let prodId = this.value;
+            row.productImage = prodId ? productImage(prodSelect.selectedOptions[0]?.dataset.image) : '';
+            setRowImage(imgPreview, row.productImage || row.brandImage);
             varSelect.innerHTML = '<option value="">Đang tải...</option>';
             if (infoBox) infoBox.innerHTML = '';
 
@@ -236,9 +280,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         // LẤY ẢNH GẮN VÀO GIAO DIỆN Ở ĐÂY NÈ
                         if (data && data.length > 0 && data[0].product_image) {
-                            imgPreview.src = `assets/img_product/${data[0].product_image}`;
+                            setRowImage(imgPreview, row.productImage);
                         } else {
-                            imgPreview.src = 'assets/images/placeholder.png';
+                            setRowImage(imgPreview, row.productImage || row.brandImage);
                         }
 
                         // Hiển thị danh sách
@@ -264,7 +308,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     });
             } else {
                 varSelect.disabled = true;
-                if (imgPreview) imgPreview.src = 'assets/images/placeholder.png';
+                setRowImage(imgPreview, row.brandImage);
             }
         });
     }
@@ -323,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
 
                         data.forEach(item => {
-                            const imgSrc = item.product_image ? `assets/img_product/${item.product_image}` : 'assets/images/placeholder.png';
+                            const imgSrc = productImage(item.product_image);
                             let expected = parseInt(item.quantity) || 0;
                             let actual = parseInt(item.processed_qty) || 0;
                             let diffNum = actual - expected;
@@ -386,12 +430,22 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================
     // 6. XỬ LÝ REAL-TIME PUSHER: TỰ ĐỘNG CẬP NHẬT BẢNG LỊCH SỬ
     // =========================================================
-    if (typeof Pusher !== 'undefined') {
+    if (typeof Pusher !== 'undefined' && PUSHER_CONFIG.key) {
         const pusherManager = new Pusher(PUSHER_CONFIG.key, { cluster: PUSHER_CONFIG.cluster, forceTLS: true });
 
         const channelManager = pusherManager.subscribe('warehouse-channel');
 
-        channelManager.bind('ticket-status-changed', function (data) {
+        channelManager.bind('ticket-status-changed', async function (event) {
+            if (!event.ticket_id) return;
+            let data;
+            try {
+                const response = await fetch(`index.php?page=tickets&action=get_ticket_status&ticket_id=${encodeURIComponent(event.ticket_id)}`, {cache: 'no-store'});
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                data = await response.json();
+            } catch (error) {
+                console.error('Không tải được trạng thái phiếu mới:', error);
+                return;
+            }
             console.log("Đã nhận tín hiệu Pusher:", data); // Bật để soi lỗi
 
             // Tìm đúng dòng của phiếu vừa bị thay đổi
@@ -466,7 +520,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        const baseUrl = window.QR_BASE_URL || "https://countless-henna-obtain.ngrok-free.dev/Shoe_Warehouse/";
+        const baseUrl = window.QR_BASE_URL || new URL("./", window.location.href).href;
         const targetUrl = `${baseUrl}check_QR.php?vid=${vid}&import_date=${encodeURIComponent(importDate)}&staff_id=${staffId}&staff_name=${encodeURIComponent(staffName)}`;
         const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(targetUrl)}&size=250`;
 

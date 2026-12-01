@@ -53,6 +53,10 @@ class TicketController
     {
         // NẠP CẤU HÌNH PUSHER ĐỘNG
         $pusherConfig = require __DIR__ . '/../../config/pusherconfig.php';
+        if (!$pusherConfig['key'] || !$pusherConfig['secret'] || !$pusherConfig['app_id']) {
+            error_log('Pusher new-ticket skipped: incomplete configuration');
+            return;
+        }
         try {
             $options = array(
                 'cluster' => $pusherConfig['cluster'],
@@ -66,11 +70,12 @@ class TicketController
                 $options
             );
 
-            $pusher->trigger('warehouse-channel', 'new-ticket-' . $staff_id, [
+            $sent = $pusher->trigger('warehouse-channel', 'new-ticket-' . $staff_id, [
                 'message' => $message
             ]);
+            if ($sent === false) error_log('Pusher new-ticket returned false');
         } catch (Exception $e) {
-            error_log("Lỗi gửi Pusher: " . $e->getMessage());
+            error_log('Pusher new-ticket failed: ' . get_class($e));
         }
     }
 
@@ -81,6 +86,10 @@ class TicketController
     {
         // NẠP CẤU HÌNH PUSHER ĐỘNG
         $pusherConfig = require __DIR__ . '/../../config/pusherconfig.php';
+        if (!$pusherConfig['key'] || !$pusherConfig['secret'] || !$pusherConfig['app_id']) {
+            error_log('Pusher ticket-status-changed skipped: incomplete configuration');
+            return;
+        }
         try {
             $options = array(
                 'cluster' => $pusherConfig['cluster'],
@@ -103,9 +112,10 @@ class TicketController
                 $payload['completed_at'] = $completed_at;
             }
 
-            $pusher->trigger('warehouse-channel', 'ticket-status-changed', $payload);
+            $sent = $pusher->trigger('warehouse-channel', 'ticket-status-changed', $payload);
+            if ($sent === false) error_log('Pusher ticket-status-changed returned false');
         } catch (Exception $e) {
-            error_log("Lỗi gửi Pusher Sync: " . $e->getMessage());
+            error_log('Pusher ticket-status-changed failed: ' . get_class($e));
         }
     }
 
@@ -116,6 +126,10 @@ class TicketController
     {
         // NẠP CẤU HÌNH PUSHER ĐỘNG
         $pusherConfig = require __DIR__ . '/../../config/pusherconfig.php';
+        if (!$pusherConfig['key'] || !$pusherConfig['secret'] || !$pusherConfig['app_id']) {
+            error_log('Pusher refresh-badge skipped: incomplete configuration');
+            return;
+        }
         try {
             if (!$staff_id) return;
             $options = array(
@@ -130,8 +144,10 @@ class TicketController
                 $options
             );
 
-            $pusher->trigger('warehouse-channel', 'refresh-badge-' . $staff_id, ['refresh' => true]);
+            $sent = $pusher->trigger('warehouse-channel', 'refresh-badge-' . $staff_id, ['refresh' => true]);
+            if ($sent === false) error_log('Pusher refresh-badge returned false');
         } catch (Exception $e) {
+            error_log('Pusher refresh-badge failed: ' . get_class($e));
         }
     }
 
@@ -333,6 +349,24 @@ class TicketController
             echo json_encode(["status" => "error", "message" => "Lỗi hệ thống: " . $e->getMessage()]);
         }
         exit;
+    }
+
+    public function getTicketStatusAjax()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (($_SESSION['role'] ?? '') !== 'MANAGER') {
+            http_response_code(403);
+            echo json_encode(['status' => 'error']);
+            return;
+        }
+        $id = (int) ($_GET['ticket_id'] ?? 0);
+        $connection = getConnection();
+        $result = pg_query_params($connection,
+            "SELECT ticket_id, status, to_char(completed_at, 'DD/MM/YYYY HH24:MI') AS completed_at FROM tickets WHERE ticket_id=$1 AND manager_id=$2",
+            [$id, (int) $_SESSION['user_id']]);
+        $row = $result ? pg_fetch_assoc($result) : false;
+        if (!$row) http_response_code(404);
+        echo json_encode($row ?: ['status' => 'error']);
     }
 
     /**

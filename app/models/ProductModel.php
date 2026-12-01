@@ -314,7 +314,9 @@ class ProductModel
                 ORDER BY similarity_score DESC 
                 LIMIT $3";
 
+        $queryStarted = microtime(true);
         $result = pg_query_params($this->conn, $sql, [$vectorString, $minSimilarity, (int)$limit]);
+        error_log('vision match_query_ms=' . round((microtime(true) - $queryStarted) * 1000));
 
         return $result ? pg_fetch_all($result) : [];
     }

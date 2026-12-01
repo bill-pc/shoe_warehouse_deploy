@@ -179,6 +179,9 @@ class ProductController
 
                 // 1. Lưu file ảnh chuẩn vào kho lưu trữ
                 $imageFile = $_FILES['master_image'];
+                if ($imageFile['error'] !== UPLOAD_ERR_OK) {
+                    throw new Exception('Upload ảnh bị PHP từ chối, mã lỗi: ' . (int) $imageFile['error']);
+                }
                 $ext = pathinfo($imageFile['name'], PATHINFO_EXTENSION);
                 // KIỂM TRA ĐỊNH DẠNG FILE CHỈ PHẢI LÀ JPG, PNG
                 $allowed_extensions = ['jpg', 'jpeg', 'png'];
@@ -188,8 +191,8 @@ class ProductController
                 $imageName = time() . '_master_' . uniqid() . '.' . ($ext ?: 'jpg');
                 $targetPath = "assets/img_product/" . $imageName;
 
-                if (!move_uploaded_file($imageFile['tmp_name'], $targetPath)) {
-                    throw new Exception("Lỗi lưu file ảnh gốc.");
+                if (!moveDemoUpload($imageFile['tmp_name'], $targetPath, false)) {
+                    throw new Exception(demoUploadError());
                 }
 
                 // 2. GỌI AI SINH VECTOR CHUẨN
@@ -207,7 +210,9 @@ class ProductController
                 if (!$productId) throw new Exception("Lỗi khi ghi dữ liệu sản phẩm!");
 
                 // Cập nhật ADN hình ảnh vào cột image_embedding
-                $this->productModel->updateImageEmbedding($productId, $vectorArray);
+                if (count($vectorArray) !== 512 || !$this->productModel->updateImageEmbedding($productId, $vectorArray)) {
+                    throw new Exception('Không lưu được vector 512 chiều của sản phẩm.');
+                }
 
                 pg_query($db, "COMMIT");
                 $_SESSION['success'] = "Đã lưu mẫu sản phẩm và sinh Vector thành công!";
@@ -267,7 +272,7 @@ class ProductController
                 $imageName = time() . '_master_' . uniqid() . '.' . ($ext ?: 'jpg');
                 $targetPath = "assets/img_product/" . $imageName;
 
-                if (!move_uploaded_file($imageFile['tmp_name'], $targetPath)) {
+                if (!moveDemoUpload($imageFile['tmp_name'], $targetPath, false)) {
                     throw new Exception("Lỗi lưu file ảnh mới trên máy chủ.");
                 }
 
@@ -289,7 +294,9 @@ class ProductController
                 }
 
                 // 4. Cập nhật Vector mới vào cột image_embedding
-                $this->productModel->updateImageEmbedding($product_id, $vectorArray);
+                if (count($vectorArray) !== 512 || !$this->productModel->updateImageEmbedding($product_id, $vectorArray)) {
+                    throw new Exception('Không lưu được vector 512 chiều của sản phẩm.');
+                }
 
                 // Xóa file ảnh cũ nếu không phải là ảnh mặc định để tiết kiệm bộ nhớ
                 if (!empty($oldImage) && $oldImage !== 'default_shoe.png') {
@@ -508,6 +515,7 @@ class ProductController
      */
     public function scanWithAI()
     {
+        $scanStarted = microtime(true);
         ob_start();
         header('Content-Type: application/json');
 
@@ -546,10 +554,12 @@ class ProductController
                 $tempImageName = time() . '_' . uniqid() . '.jpg';
                 $tempPath = $dir . $tempImageName;
 
-                if (!move_uploaded_file($tmpName, $tempPath)) {
+                $uploadStarted = microtime(true);
+                if (!moveDemoUpload($tmpName, $tempPath, false)) {
                     $results[] = ["status" => "error", "message" => "Lỗi lưu file cục bộ."];
                     continue;
                 }
+                error_log('vision php_upload_ms=' . round((microtime(true) - $uploadStarted) * 1000));
 
                 // 1. Phải gọi AI để lấy Vector từ ảnh tạm thì mới có cái để so sánh
                 $aiResponse = $vision->generateVector($tempPath);
@@ -617,6 +627,7 @@ class ProductController
             }
 
             ob_clean();
+            $renderStarted = microtime(true);
             echo json_encode([
                 "status" => "success",
                 "data"   => $results,
@@ -625,6 +636,8 @@ class ProductController
                     "high_similarity" => round($highSim * 100, 2)
                 ]
             ]);
+            error_log('vision php_render_ms=' . round((microtime(true) - $renderStarted) * 1000)
+                . ' scan_total_ms=' . round((microtime(true) - $scanStarted) * 1000));
         } catch (Exception $e) {
             if (ob_get_length()) ob_clean();
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);

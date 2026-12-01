@@ -30,7 +30,7 @@ class TicketModel
      */
     public function getBrands()
     {
-        $sql = "SELECT category_id, category_name 
+        $sql = "SELECT category_id, category_name, logo
                 FROM categories 
                 WHERE is_deleted = false AND status = true";
 
@@ -44,7 +44,7 @@ class TicketModel
      */
     public function getProductsByBrand($brand_id)
     {
-        $sql = "SELECT product_id, product_name 
+        $sql = "SELECT product_id, product_name, product_image
                 FROM products 
                 WHERE category_id = $1 AND is_deleted = false";
 

@@ -292,6 +292,7 @@ function previewImportImages(input) {
 }
 
 async function executeImportScan() {
+    const scanStarted = performance.now();
     const btn = document.getElementById('btn-scan-import');
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
     btn.disabled = true;
@@ -307,6 +308,7 @@ async function executeImportScan() {
 
     try {
         const response = await fetch('index.php?page=products&action=scan-ai', { method: 'POST', body: fd });
+        const networkMs = performance.now() - scanStarted;
         const res = await response.json();
 
         if (res.status === 'success') {
@@ -315,6 +317,7 @@ async function executeImportScan() {
             btn.classList.add('d-none');
             renderImportPostScan();
             if (importScannedData.length > 0) processAIResult(0); // Tự động load ảnh đầu tiên
+            console.info('AI scan timing network_upload_server_ms=%d render_ms=%d', Math.round(networkMs), Math.round(performance.now() - scanStarted - networkMs));
         } else { alert("Lỗi quét AI: " + res.message); }
     } catch (e) { alert("Lỗi kết nối AI."); }
     finally {

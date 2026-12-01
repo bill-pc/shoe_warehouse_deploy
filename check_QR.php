@@ -39,7 +39,7 @@ if (!$item) {
 }
 
 $imgName = trim($item['product_image']);
-$imgSrc = $imgName ? "/Shoe_Warehouse/public/assets/img_product/" . rawurlencode($imgName) : "/Shoe_Warehouse/public/assets/images/placeholder.png";
+$imgSrc = $imgName ? "assets/img_product/" . rawurlencode($imgName) : "assets/images/placeholder.png";
 // Nhận các thông số nhập kho bổ sung từ QR URL
 $import_date = $_GET['import_date'] ?? null;
 $staff_id = $_GET['staff_id'] ?? null;
@@ -136,7 +136,7 @@ $staff_name = $_GET['staff_name'] ?? null;
 
                 <div class="card product-card border-0">
                     <div class="product-img-wrapper">
-                        <img src="<?= $imgSrc ?>" onerror="this.src='/Shoe_Warehouse/public/assets/images/placeholder.png'" class="product-img" alt="Product Image">
+                        <img src="<?= $imgSrc ?>" onerror="this.src='assets/images/placeholder.png'" class="product-img" alt="Product Image">
                     </div>
                     <div class="card-body p-4">
                         <div class="text-center mb-4">

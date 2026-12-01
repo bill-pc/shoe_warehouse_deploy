@@ -1,0 +1,16 @@
+{
+    auto_https off
+    admin off
+    frankenphp
+}
+:{$PORT:80} {
+    root * /app/public
+    encode gzip
+    @storedImages {
+        path /assets/img_product/* /assets/img_logo/* /assets/img_temp/*
+        not file {path}
+    }
+    rewrite @storedImages /media.php?path={path}
+    respond /healthz "ok" 200
+    php_server
+}

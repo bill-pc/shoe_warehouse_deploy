@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+vendor
+csdl/backup.sql
+ai_services/models
+ai_services/test_output
+**/__pycache__
+public/img_test
+public/assets/img_temp
+.vercel
+test*.php

@@ -19,6 +19,10 @@ class ImportController
     {
         // NẠP CẤU HÌNH PUSHER ĐỘNG
         $pusherConfig = require __DIR__ . '/../../config/pusherconfig.php';
+        if (!$pusherConfig['key'] || !$pusherConfig['secret'] || !$pusherConfig['app_id']) {
+            error_log('Pusher import status skipped: incomplete configuration');
+            return;
+        }
         try {
             $options = [
                 'cluster' => $pusherConfig['cluster'],
@@ -34,8 +38,10 @@ class ImportController
 
             $payload = ['ticket_id' => $ticket_id, 'status' => $status];
             if ($completed_at) $payload['completed_at'] = $completed_at;
-            $pusher->trigger('warehouse-channel', 'ticket-status-changed', $payload);
+            $sent = $pusher->trigger('warehouse-channel', 'ticket-status-changed', $payload);
+            if ($sent === false) error_log('Pusher import status returned false');
         } catch (Exception $e) {
+            error_log('Pusher import status failed: ' . get_class($e));
         }
     }
 

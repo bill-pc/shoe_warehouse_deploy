@@ -173,15 +173,16 @@ foreach ($suggestions as $s) {
                         <tbody>
                             <tr>
                                 <td class="text-center p-1">
-                                    <img src="https://placehold.co/100x100?text=SP"
+                                    <img src="assets/img_logo/default_brand.jpg"
                                         class="img-preview rounded shadow-sm"
+                                        onerror="this.onerror=null;this.src='assets/img_logo/default_brand.jpg'"
                                         style="width:100px; height:100px; object-fit:cover; border:1px solid #eee;">
                                 </td>
                                 <td>
                                     <select class="form-select brand-select" required>
                                         <option value="">Chọn Hãng</option>
                                         <?php foreach ($brands as $brand): ?>
-                                            <option value="<?= $brand['category_id'] ?>"><?= $brand['category_name'] ?></option>
+                                            <option value="<?= (int)$brand['category_id'] ?>" data-logo="<?= htmlspecialchars($brand['logo'] ?? '', ENT_QUOTES) ?>"><?= htmlspecialchars($brand['category_name']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>

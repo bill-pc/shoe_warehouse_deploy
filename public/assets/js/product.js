@@ -297,7 +297,7 @@ function printVariantQR(sku, name, color, size, vid) {
     }
 
     // 2. Tạo link truy xuất chuẩn (Link Ngrok)
-    const baseUrl = window.QR_BASE_URL || "https://countless-henna-obtain.ngrok-free.dev/Shoe_Warehouse/";
+    const baseUrl = window.QR_BASE_URL || new URL("./", window.location.href).href;
 
     const targetUrl = `${baseUrl}check_QR.php?vid=${vid}`;
 
