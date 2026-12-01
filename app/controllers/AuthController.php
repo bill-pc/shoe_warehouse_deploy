@@ -35,12 +35,6 @@ class AuthController
                 $_SESSION['user_id'] = $user['user_id'];
                 $_SESSION['full_name'] = $user['full_name'];
                 $_SESSION['role'] = $user['role'];
-                error_log('session_check=login_saved method=' . ($_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN')
-                    . ' status=' . session_status()
-                    . ' module=' . session_module_name()
-                    . ' redis_url=' . (appEnv('SESSION_REDIS_URL', '') !== '' ? 'present' : 'absent')
-                    . ' user_key=' . (isset($_SESSION['user_id']) ? 'present' : 'absent')
-                    . ' role_key=' . (isset($_SESSION['role']) ? 'present' : 'absent'));
 
                 header("Location: index.php?page=dashboard");
                 exit;
